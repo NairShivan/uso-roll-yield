@@ -1,7 +1,7 @@
 [project]
 name = "uso-roll-yield"
 version = "0.1.0"
-description = "Add your description here"
+description = "Why the USO oil ETF drifts from spot WTI"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -15,9 +15,6 @@ dependencies = [
     "requests>=2.34.2",
     "yfinance>=1.5.2",
 ]
-
-[project.scripts]
-uso-roll-yield = "uso_roll_yield:main"
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]

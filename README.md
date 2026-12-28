@@ -1,83 +1,78 @@
-# USO vs. Spot Oil: Decomposing ETF Tracking Error
+# Why USO doesn't track the oil price
 
-**Question:** Why does the USO oil ETF drift away from spot crude over time,
-and how much of that drift is roll yield from the shape of the WTI futures curve?
-
-**Finding:** From January 2019 to April 2024, spot WTI rose 89% while USO rose about 5%.
-In cumulative log terms that is +63.8 against +4.5. The gap breaks down as follows:
-
-| Step from spot to USO | Log points |
-|---|---:|
-| Spot oil | +63.8 |
-| Roll yield, holding the front contract | −18.1 |
-| Interest on collateral | +10.8 |
-| Fund costs (about 0.75% a year) | −3.9 |
-| Moving to later contracts from April 2020 | −28.8 |
-| Not explained by the model | −19.4 |
-| **USO actual** | **+4.5** |
+From January 2019 to April 2024 spot WTI rose 89%. USO, a US oil ETF, rose about 5%.
+This project rebuilds the futures return behind a fund like USO and works out where the gap came from.
 
 ![USO against the model](figures/uso_vs_model.png)
 
-Most of the damage came in 2020. Front-contract roll yield was −33.5 log points that year
-and positive in every year from 2021. In late April 2020 USO also moved into later
-contracts, which recovered far less when nearby prices rebounded.
-Of the 19.4 points the model cannot explain, 12.3 arose between 17 and 30 April 2020.
+## Result
 
-The model that follows USO's changes in holdings has a 0.99 correlation with USO's weekly
-returns, against 0.95 for a model that always holds the front contract.
+All figures are cumulative log returns in points, because they add up. (+63.8 points is a gain of 89%.)
 
-## Approach
-1. Pull spot WTI and the four nearest futures from the EIA API.
-2. Measure the curve's slope (second contract minus first) to see contango and backwardation.
-3. Build a continuous futures return that rolls four business days before expiry. Each day's
-   return compares a contract with itself, so roll dates create no false jumps.
-4. Split the return, in logs: total = spot + roll yield + collateral interest.
-5. Compare the result with USO, including USO's move into later contracts in April 2020.
+| From spot to USO | Points |
+|---|---:|
+| Spot oil | +63.8 |
+| Roll yield, holding the front contract | −18.1 |
+| Interest on the cash collateral | +10.8 |
+| Fund costs, about 0.75% a year | −3.9 |
+| Moving to later contracts in April 2020 (estimate) | −28.8 |
+| Not explained | −19.4 |
+| **USO actual** | **+4.5** |
 
-![Return decomposition](figures/return_decomposition.png)
+The model's weekly returns have a 0.99 correlation with USO's. Spot oil's have 0.87.
 
-## Case study: April 2020
-On 20 April 2020 spot WTI closed at −$36.98 and the front contract at −$37.63, $58 below the
-second contract. Between 2 March and 30 June 2020 spot fell 13 log points and USO fell 99.
+## Key takeaways
+
+- **One year did most of the damage.** Roll yield was −33.5 points in 2020 and positive in every year after that.
+- **Roll yield can help as well as hurt.** In 2022 the curve was mostly in backwardation and roll yield added 14.8 points.
+- **What the fund held mattered at least as much as the roll.** Moving to later contracts in April 2020 cost USO an
+  estimated 29 points, because those contracts recovered much less than nearby ones.
+- **USO is not a long-term bet on spot oil.** The return also depends on the shape of the curve and on which
+  contracts the fund holds.
+
+## April 2020
+
+On 20 April 2020 spot closed at −$36.98. The front contract closed $58 below the next one.
+From the start of March to the end of June spot fell 12% and USO fell 63%.
 
 ![April 2020](figures/case_study_2020.png)
 
-A log return cannot use a negative price. Spot is carried forward for that one day, so the
-fall from $18.31 on 17 April to $8.91 on 21 April is still counted in full.
-
 ## Limitations
-- Roll yield is defined as futures return minus spot return, so the parts add up by
-  construction. The comparison with USO is the independent test.
-- Expiry dates follow the exchange rule but ignore exchange holidays.
-- EIA publishes the nearest four contracts as ranked series, and stopped in April 2024. USO held
-  contracts further out than that in 2020, so its holdings are approximated as half second and
-  half third contract.
-- USO's own roll dates differ from the model's, and USO's market price can differ from the value
-  of its holdings.
 
-## Data sources
-- WTI spot and futures: EIA API (RWTC, RCLC1 to RCLC4)
-- 3-month Treasury bill rate: FRED (DTB3)
-- USO prices: Yahoo Finance, through yfinance
-- USO holdings and costs: USO's SEC filings
-  ([April 16, 2020 8-K](https://www.sec.gov/Archives/edgar/data/1327068/000117120020000242/i20244_uso-8k.htm),
-  [April 27, 2020 8-K](https://www.sec.gov/Archives/edgar/data/1327068/000117120020000302/i20277_uso-8k.htm),
-  [2023 10-K](https://www.sec.gov/Archives/edgar/data/1327068/000141057824000108/uso-20231231x10k.htm))
+- **The −28.8 and −19.4 are the least certain numbers.** EIA publishes only the four nearest contracts and USO
+  held some further out, so the model uses half second and half third contract as a stand-in. Using only one
+  or the other moves the −28.8 to between −18 and −42, and the unexplained part to between −30 and −7.
+- **Roll yield depends on the roll date.** Rolling 2 to 10 business days before expiry gives −23 to −11
+  (notebook 07).
+- **Roll yield is futures return minus spot return.** It also picks up short-term gaps between physical oil
+  and futures, which were large in late March 2020. The parts add up by definition, so the comparison with
+  USO is the real test.
+- **Expiry dates ignore exchange holidays.** About 8 are one day out, which changes the total by about 0.3 points.
+- **A log return can't use a negative price.** Spot is carried forward for 20 April 2020, so the fall from
+  $18.31 to $8.91 is counted the next day.
+- **EIA's futures data ends in April 2024.**
 
-## Repo structure
-```
-notebooks/
-  02_data_pull.ipynb        EIA data and cleaning
-  03_curve_shape.ipynb      contango and backwardation over time
-  04_roll_adjusted.ipynb    continuous futures return
-  05_decomposition.ipynb    spot, roll and collateral
-  06_uso_validation.ipynb   comparison with USO and the 2020 case study
-figures/                    saved charts
-data/processed/             created by the notebooks, not committed
-```
+## Method
 
-## How to run
-1. Install [uv](https://docs.astral.sh/uv/), then run `uv sync`.
-2. Copy `.env.example` to `.env` and add a free EIA API key.
-3. Run `uv run python check_setup.py`, then `uv run jupyter lab`.
-4. Run notebooks 02 to 06 in order.
+1. `02_data_pull` gets spot and the four nearest WTI futures from the EIA API.
+2. `03_curve_shape` plots the second contract minus the first, to show contango and backwardation.
+3. `04_roll_adjusted` builds a continuous futures return, rolling four business days before expiry.
+   Each day's return compares a contract with itself, so the roll creates no false jump.
+4. `05_decomposition` splits the return into spot, roll yield and interest.
+5. `06_uso_validation` compares the result with USO.
+6. `07_roll_date_test` repeats the roll yield calculation with different roll dates.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and a free [EIA API key](https://www.eia.gov/opendata/).
+
+1. Run `uv sync`.
+2. Copy `.env.example` to `.env` and add your key.
+3. Run `uv run jupyter lab`, then run notebooks 02 to 07 in order.
+
+## Sources
+
+EIA (spot RWTC, futures RCLC1 to RCLC4), FRED (3-month T-bill, DTB3), Yahoo Finance (USO prices), and
+USO's filings: [8-K, 16 April 2020](https://www.sec.gov/Archives/edgar/data/1327068/000117120020000242/i20244_uso-8k.htm),
+[8-K, 27 April 2020](https://www.sec.gov/Archives/edgar/data/1327068/000117120020000302/i20277_uso-8k.htm),
+[10-K for 2023](https://www.sec.gov/Archives/edgar/data/1327068/000141057824000108/uso-20231231x10k.htm).

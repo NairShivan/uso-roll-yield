@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from uso-roll-yield!")
+"""Why the USO oil ETF drifts from spot WTI."""
